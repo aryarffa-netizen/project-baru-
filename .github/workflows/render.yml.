@@ -1,0 +1,35 @@
+name: Render video Remote TV
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['remote_tv_project.zip']
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Ekstrak zip proyek
+        run: unzip -q remote_tv_project.zip
+      - name: Pasang dependensi
+        working-directory: remote-tv
+        run: npm install --no-audit --no-fund
+      - name: Pasang browser
+        working-directory: remote-tv
+        run: npx remotion browser ensure
+      - name: Render video 3:4 (1080x1440, 30 fps)
+        working-directory: remote-tv
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts RemoteTV out/remote_tv.mp4 --gl=swangle --crf=18 --concurrency=4 --timeout=240000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remote-tv-video
+          path: remote-tv/out/remote_tv.mp4
+          retention-days: 14
